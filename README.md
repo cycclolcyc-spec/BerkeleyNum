@@ -1,3 +1,5 @@
+[![CMake Build & Test](https://github.com)](https://github.com)
+
 # BerkeleyNum — 80-Bit Extended-Precision 5D Large Cardinal & Transfinite Math Library (C++23)
 
 `BerkeleyNum` is a zero-allocation, trivially copyable C++23 header-only library capable of representing numbers from $10^{-4932}$ all the way through Knuth up-arrows, Ordinal Collapsing Functions (OCFs), and the large cardinal hierarchy up to **Reinhardt**, **Berkeley**, and **Club Berkeley Cardinals**.
@@ -32,4 +34,5 @@ cmake -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 .\build\test_release.exe
 ```
+
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(BerkeleyNum VERSION 1.1.0 LANGUAGES CXX)
+project(BerkeleyNum VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,3 +31,4 @@ if(BERKELEY_BUILD_TESTS)
     add_executable(test_release test_release.cpp)
     target_link_libraries(test_release PRIVATE BerkeleyNum berkeley_c)
 endif()
+
