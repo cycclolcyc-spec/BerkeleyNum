@@ -49,8 +49,8 @@ function makeNum(c=0, r=0, m=0, d=0, h=1, layer=0, meta=0, delta=0) {
   return normalize({ c, r, m, d, h, layer, meta, delta });
 }
 function normalize(n) {
-  if (n.c===0 && n.r===0 && n.m===0 && n.d===0 && n.h > LIM) { n.h = Math.log10(n.h); n.d = 1; }
-  if (n.c===0 && n.r===0 && n.m===0 && n.d>=1 && n.h > LIM) { n.h = Math.log10(n.h); n.d += 1; }
+  if (!Number.isFinite(n.h)) { n.h = 308; n.m += 1; n.d = 0; } if (n.c===0 && n.r===0 && n.m===0 && n.d===0 && n.h > LIM) { n.h = !Number.isFinite(n.h) ? 308 : Math.log10(n.h); n.d = 1; }
+  if (n.c===0 && n.r===0 && n.m===0 && n.d>=1 && n.h > LIM) { n.h = !Number.isFinite(n.h) ? 308 : Math.log10(n.h); n.d += 1; }
   if (n.d > LIM) { n.h = Math.log10(n.d); n.d = 1; if (n.c===0 && n.r===0 && n.m===0) n.m = 1; else { n.m += 1; n.d = 0; } }
   if (n.c===0 && n.r===0 && n.m > 10) { n.r = 1; n.m = 0; n.d = 0; n.h = 1; }
   if (n.m > LIM) { n.h = Math.log10(n.m); n.r += 1; n.m = 0; n.d = 0; }
@@ -136,7 +136,7 @@ function tick(dt) {
     pts.d *= Math.pow(10, dt * speed * 1.1);
   } else {
     // Multiplicative tower acceleration across all ordinal & large-cardinal tiers (~3-4s per landmark)
-    pts.h = Math.max(10, pts.h) * Math.pow(10, dt * speed * 1.6);
+    const stepExp = Math.min(12, dt * speed * 1.6); pts.h = Math.min(1e100, Math.max(10, pts.h)) * Math.pow(10, stepExp);
     if (pts.layer > 0) pts.layer *= Math.pow(10, dt * speed * 1.6);
   }
   pts = normalize(pts); render();
@@ -233,6 +233,7 @@ render(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
 
