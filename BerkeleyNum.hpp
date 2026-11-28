@@ -47,11 +47,11 @@ inline constexpr long double E_MAX_SAFE_INT = 18.0L;                   // log10(
 //   refl_tier == 1 -> Super-Reinhardt Cardinal
 //   refl_tier == 2 -> Berkeley Cardinal
 //   refl_tier == 3 -> Club Berkeley Cardinal
-struct alignas(16) Entry {
-    int32_t cardinal_tier = 0;
-    int32_t refl_tier = 0;
-    int32_t mahlo_idx = 0;
-    int32_t ocf_depth = 0;
+struct Entry {
+    int64_t cardinal_tier = 0;
+    int64_t refl_tier = 0;
+    int64_t mahlo_idx = 0;
+    int64_t ocf_depth = 0;
     long double height = 0.0L;
 
     constexpr bool operator==(const Entry& other) const noexcept = default;
@@ -62,10 +62,10 @@ struct alignas(16) Entry {
         return ocf_depth <=> other.ocf_depth;
     }
 };
-static_assert(sizeof(Entry) == 32, "Entry must be 32 bytes for 2-per-cache-line alignment");
+static_assert(sizeof(Entry) == 48, "Entry aligned to 48 bytes for 64-bit ordinal indices");
 
 // 100% Trivially Copyable Stack EntryArray (zero heap allocations)
-class alignas(16) EntryArray {
+class EntryArray {
 public:
     static constexpr size_t INLINE_CAP = 5;
     std::array<Entry, INLINE_CAP> inline_buf{};
@@ -132,7 +132,8 @@ public:
 class BerkeleyNum {
 public:
     int8_t sign = 0;         // -1, 0, or 1
-    int64_t layer = 0;       // Meta-Berkeley tower depth beyond Club Berkeley
+    int64_t layer = 0;       // Meta-Berkeley tower depth beyond Club Berkeley (up to 9.22e18)
+    int64_t meta_order = 0;  // Higher-order transfinite tower index when layer > 10^18
     long double residual = 0.0L; // Error-free TwoSum/TwoProd compensation (~38-digit accuracy)
     int8_t delta_sign = 0;       // Transfinite perturbation sign (-1, 0, +1) for X +/- k at any OCF tier
     long double delta_mag = 0.0L;// Exact lower-order offset preserved even at 10^^^10 - 1 or Club Berkeley
@@ -170,10 +171,32 @@ public:
         i.array = {{0, 0, 0, 0, std::numeric_limits<long double>::infinity()}};
         return i;
     }
+    // --- Predicative Ordinal Bridge (Finite Up-Arrows -> Conway Chains -> BEAF -> eps0 -> Veblen -> Gamma0 -> SVO -> LVO -> BHO) ---
+    static constexpr BerkeleyNum conwayChain(int64_t chainLen = 4, long double h = 10.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 1, std::max<int64_t>(1, chainLen - 2), h}}, 0);
+    }
+    static constexpr BerkeleyNum beafArray(int64_t dims = 1, long double h = 10.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 2, std::max<int64_t>(1, dims), h}}, 0);
+    }
+    static constexpr BerkeleyNum epsilon0(long double h = 1.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 3, 0, h}}, 0);
+    }
+    static constexpr BerkeleyNum veblen(int64_t alpha = 1, int64_t beta = 0, long double h = 1.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 4, alpha * 1000000LL + beta, h}}, 0);
+    }
+    static constexpr BerkeleyNum gamma0(long double h = 1.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 5, 0, h}}, 0);
+    }
+    static constexpr BerkeleyNum svo(long double h = 1.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 6, 0, h}}, 0);
+    }
+    static constexpr BerkeleyNum lvo(long double h = 1.0L) noexcept {
+        return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 7, 0, h}}, 0);
+    }
     // --- Proof-Theoretic Ordinal & Large Cardinal Landmarks (Up to Club Berkeley) ---
-    static constexpr BerkeleyNum bho(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 1, 0, h}}, 0); }
-    static constexpr BerkeleyNum bo(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 2, 0, h}}, 0); }
-    static constexpr BerkeleyNum ebo(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 3, 0, h}}, 0); }
+    static constexpr BerkeleyNum bho(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 8, 0, h}}, 0); }
+    static constexpr BerkeleyNum bo(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 9, 0, h}}, 0); }
+    static constexpr BerkeleyNum ebo(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 0, 10, 0, h}}, 0); }
     static constexpr BerkeleyNum mahlo(long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 1, 0, 0, h}}, 0); }
     static constexpr BerkeleyNum hyperMahlo(int32_t mIdx = 1, long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 1, mIdx, 0, h}}, 0); }
     static constexpr BerkeleyNum piRefl(int32_t piN = 2, long double h = 1.0L) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {0, 2, piN, 0, h}}, 0); }
@@ -204,7 +227,7 @@ public:
     static constexpr BerkeleyNum metaBerkeley(int64_t metaLayer = 1) noexcept { return BerkeleyNum(1, {{0, 0, 0, 0, 10.0L}, {5, 3, 1, 0, 1.0L}}, metaLayer); }
 
     // --- Sparse 5D Array Helpers ---
-    constexpr long double getLevel(int32_t cTier, int32_t rTier, int32_t mIdx, int32_t oDepth) const noexcept {
+    constexpr long double getLevel(int64_t cTier, int64_t rTier, int64_t mIdx, int64_t oDepth) const noexcept {
         for (const auto& e : array) {
             if (e.cardinal_tier == cTier && e.refl_tier == rTier && e.mahlo_idx == mIdx && e.ocf_depth == oDepth)
                 return e.height;
@@ -217,7 +240,7 @@ public:
         return 0.0L;
     }
 
-    constexpr void setLevel(int32_t cTier, int32_t rTier, int32_t mIdx, int32_t oDepth, long double h) noexcept {
+    constexpr void setLevel(int64_t cTier, int64_t rTier, int64_t mIdx, int64_t oDepth, long double h) noexcept {
         bool isBase = (cTier == 0 && rTier == 0 && mIdx == 0 && oDepth == 0);
         for (auto it = array.begin(); it != array.end(); ++it) {
             if (it->cardinal_tier == cTier && it->refl_tier == rTier && it->mahlo_idx == mIdx && it->ocf_depth == oDepth) {
@@ -236,7 +259,7 @@ public:
         if (h != 0.0L || isBase) array.push_back(Entry{cTier, rTier, mIdx, oDepth, h});
     }
 
-    constexpr void addLevel(int32_t cTier, int32_t rTier, int32_t mIdx, int32_t oDepth, long double delta) noexcept {
+    constexpr void addLevel(int64_t cTier, int64_t rTier, int64_t mIdx, int64_t oDepth, long double delta) noexcept {
         if (delta == 0.0L) return;
         setLevel(cTier, rTier, mIdx, oDepth, getLevel(cTier, rTier, mIdx, oDepth) + delta);
     }
@@ -367,34 +390,44 @@ public:
                 }
             }
 
-            if (!array.empty() && array.back().ocf_depth > 1000000000) {
+            if (!array.empty() && array.back().ocf_depth > 1000000000000000000LL) {
                 Entry top = array.back();
                 long double depthLog = std::log10(static_cast<long double>(top.ocf_depth));
-                array = {{0, 0, 0, 0, depthLog}, {0, 0, 0, 1, 1.0L},
-                         {top.cardinal_tier, top.refl_tier, top.mahlo_idx + 1, 0, 1.0L}};
+                if (top.cardinal_tier == 0 && top.refl_tier == 0 && top.mahlo_idx == 0) {
+                    array = {{0, 0, 0, 0, depthLog}, {0, 0, 0, 1, 1.0L}, {0, 0, 1, 1, 1.0L}};
+                } else {
+                    array = {{0, 0, 0, 0, depthLog}, {0, 0, 0, 1, 1.0L},
+                             {top.cardinal_tier, top.refl_tier, top.mahlo_idx + 1, 0, 1.0L}};
+                }
                 changed = true;
             }
-
-            if (!array.empty() && array.back().mahlo_idx > 1000000000) {
+            if (!array.empty() && array.back().cardinal_tier == 0 && array.back().refl_tier == 0 && array.back().mahlo_idx > 10) {
+                array = {{0, 0, 0, 0, 10.0L}, {0, 1, 0, 0, 1.0L}};
+                changed = true;
+            }
+            if (!array.empty() && array.back().mahlo_idx > 1000000000000000000LL) {
                 Entry top = array.back();
                 long double mahloLog = std::log10(static_cast<long double>(top.mahlo_idx));
-                array = {{0, 0, 0, 0, mahloLog}, {0, 0, 0, 1, 1.0L},
-                         {top.cardinal_tier, top.refl_tier + 1, 0, 0, 1.0L}};
+                array = {{0, 0, 0, 0, mahloLog}, {0, 0, 0, 1, 1.0L}, {top.cardinal_tier, top.refl_tier + 1, 0, 0, 1.0L}};
                 changed = true;
             }
-
-            if (!array.empty() && array.back().refl_tier > 1000000000) {
+            if (!array.empty() && array.back().refl_tier > 1000000000000000000LL) {
                 Entry top = array.back();
                 long double reflLog = std::log10(static_cast<long double>(top.refl_tier));
-                array = {{0, 0, 0, 0, reflLog}, {0, 0, 0, 1, 1.0L},
-                         {top.cardinal_tier + 1, 0, 0, 0, 1.0L}};
+                array = {{0, 0, 0, 0, reflLog}, {0, 0, 0, 1, 1.0L}, {top.cardinal_tier + 1, 0, 0, 0, 1.0L}};
                 changed = true;
             }
-
-            if (!array.empty() && array.back().cardinal_tier > 1000000000) {
+            if (!array.empty() && array.back().cardinal_tier > 1000000000000000000LL) {
                 long double cardLog = std::log10(static_cast<long double>(array.back().cardinal_tier));
                 layer += 1;
                 array = {{0, 0, 0, 0, cardLog}, {0, 0, 0, 1, 1.0L}};
+                changed = true;
+            }
+            if (layer > 1000000000000000000LL && !isInfinite()) {
+                long double layerLog = std::log10(static_cast<long double>(layer));
+                meta_order += 1;
+                layer = 1;
+                array = {{0, 0, 0, 0, layerLog}, {0, 0, 0, 1, 1.0L}, {5, 3, 1, 0, 1.0L}};
                 changed = true;
             }
         }
@@ -450,6 +483,7 @@ public:
         if (isInfinite() && other.isInfinite()) return 0;
         if (isInfinite()) return 1;
         if (other.isInfinite()) return -1;
+        if (meta_order != other.meta_order) return (meta_order > other.meta_order) ? 1 : -1;
         if (layer != other.layer) return (layer > other.layer) ? 1 : -1;
 
         size_t i = array.size(), j = other.array.size();
@@ -481,7 +515,7 @@ public:
     constexpr bool operator==(const BerkeleyNum& other) const noexcept {
         if (isNaN() || other.isNaN() || sign != other.sign) return false;
         if (isInfinite() && other.isInfinite()) return true;
-        return layer == other.layer && array == other.array && residual == other.residual && delta_sign == other.delta_sign && delta_mag == other.delta_mag;
+        return meta_order == other.meta_order && layer == other.layer && array == other.array && residual == other.residual && delta_sign == other.delta_sign && delta_mag == other.delta_mag;
     }
 
     constexpr std::partial_ordering operator<=>(const BerkeleyNum& other) const noexcept {
@@ -1038,6 +1072,9 @@ public:
         return res;
     }
     // --- String Parsing (Supports BHO -> Woodin -> Supercompact -> Vopenka -> I0 -> Reinhardt -> Club Berkeley) ---
+#if defined(__GNUC__) && !defined(__clang__)
+    __attribute__((optimize("O2")))
+#endif
     static BerkeleyNum fromString(std::string_view str) {
         while (!str.empty() && (str.front() == ' ' || str.front() == '\t')) str.remove_prefix(1);
         while (!str.empty() && (str.back() == ' ' || str.back() == '\t')) str.remove_suffix(1);
@@ -1055,6 +1092,29 @@ public:
             return n;
         };
 
+        if (str == "eps0" || str == "epsilon0" || str == "e0") return applySign(epsilon0());
+        if (str == "gamma0" || str == "Gamma0" || str == "g0") return applySign(gamma0());
+        if (str == "svo" || str == "SVO") return applySign(svo());
+        if (str == "lvo" || str == "LVO") return applySign(lvo());
+        if (str.find("->") != std::string_view::npos) {
+            int64_t chainCount = 1;
+            size_t pos = 0, lastPos = 0;
+            while ((pos = str.find("->", lastPos)) != std::string_view::npos) { ++chainCount; lastPos = pos + 2; }
+            long double tailVal = 10.0L;
+            auto tailStr = str.substr(lastPos);
+            std::from_chars(tailStr.data(), tailStr.data() + tailStr.size(), tailVal);
+            return applySign(conwayChain(chainCount, tailVal));
+        }
+        if ((str.starts_with("veblen(") || str.starts_with("phi(")) && str.ends_with(")")) {
+            size_t openP = str.find('(');
+            std::string_view inner = str.substr(openP + 1, str.size() - openP - 2);
+            size_t comma = inner.find(',');
+            if (comma != std::string_view::npos) {
+                return applySign(veblen(static_cast<int64_t>(fromString(inner.substr(0, comma)).toLongDouble()),
+                                        static_cast<int64_t>(fromString(inner.substr(comma + 1)).toLongDouble())));
+            }
+            return applySign(veblen(static_cast<int64_t>(fromString(inner).toLongDouble()), 0));
+        }
         // Named Large Cardinal & Proof-Theoretic Landmarks
         if (str == "bho" || str == "BHO") return applySign(bho());
         if (str == "bo" || str == "BO") return applySign(bo());
@@ -1209,7 +1269,20 @@ public:
             return oss.str();
         }
         if (top.cardinal_tier == 0) {
-            if (top.refl_tier == 0) oss << "f_{" << (top.mahlo_idx == 1 ? "BHO" : (top.mahlo_idx == 2 ? "BO" : "EBO")) << "}(" << hInt << ")";
+            if (top.refl_tier == 0 && top.mahlo_idx >= 1 && top.mahlo_idx <= 7) {
+                if (top.mahlo_idx == 1) {
+                    oss << "10";
+                    for (int64_t k = 0; k < std::min<int64_t>(top.ocf_depth, 8); ++k) oss << "->10";
+                    oss << (top.ocf_depth > 8 ? "->...->" : "->") << hInt;
+                } else if (top.mahlo_idx == 2) oss << "{10, " << hInt << " [dim=" << top.ocf_depth << "]}";
+                else if (top.mahlo_idx == 3) oss << "f_{eps_0}(" << hInt << ")";
+                else if (top.mahlo_idx == 4) oss << "f_{phi(" << (top.ocf_depth / 1000000LL) << "," << (top.ocf_depth % 1000000LL) << ")}(" << hInt << ")";
+                else if (top.mahlo_idx == 5) oss << "f_{Gamma_0}(" << hInt << ")";
+                else if (top.mahlo_idx == 6) oss << "f_{SVO}(" << hInt << ")";
+                else oss << "f_{LVO}(" << hInt << ")";
+                return oss.str();
+            }
+            if (top.refl_tier == 0) oss << "f_{" << (top.mahlo_idx == 8 ? "BHO" : (top.mahlo_idx == 9 ? "BO" : "EBO")) << "}(" << hInt << ")";
             else if (top.refl_tier == 1) oss << "f_{Psi(M_" << top.mahlo_idx << ")}(" << hInt << ")";
             else if (top.refl_tier == 2) oss << "f_{Pi_" << top.mahlo_idx << "-Refl}(" << hInt << ")";
             else oss << "f_{Sigma_1-Stable}(" << hInt << ")";
@@ -1227,17 +1300,17 @@ public:
             if (top.refl_tier == 0) oss << "f_{" << (top.mahlo_idx == 0 ? "Subtle" : "Ineffable") << "}(" << hInt << ")";
             else {
                 static constexpr const char* kT3[] = {"Woodin", "Supercompact", "Extendible", "Vopenka"};
-                oss << "f_{" << kT3[std::clamp(top.refl_tier - 1, 0, 3)] << "}(" << hInt << ")";
+                oss << "f_{" << kT3[std::clamp<int64_t>(top.refl_tier - 1, 0, 3)] << "}(" << hInt << ")";
             }
             return oss.str();
         }
         if (top.cardinal_tier == 4) {
             static constexpr const char* kT4[] = {"I_3", "I_2", "I_1", "I_0", "WholenessAxiom"};
-            oss << "f_{" << kT4[std::clamp(top.refl_tier, 0, 4)] << "}(" << hInt << ")";
+            oss << "f_{" << kT4[std::clamp<int64_t>(top.refl_tier, 0, 4)] << "}(" << hInt << ")";
             return oss.str();
         }
         static constexpr const char* kT5[] = {"Reinhardt", "Super-Reinhardt", "Berkeley", "Club-Berkeley"};
-        oss << "f_{" << kT5[std::clamp(top.refl_tier, 0, 3)] << "}(" << hInt << ")";
+        oss << "f_{" << kT5[std::clamp<int64_t>(top.refl_tier, 0, 3)] << "}(" << hInt << ")";
         return oss.str();
     }
     // --- Zero-Copy Binary Serialization (Trivially Copyable Persistence) ---
@@ -1450,6 +1523,12 @@ struct std::formatter<berkeley::BerkeleyNum> {
         return std::format_to(ctx.out(), "{}", d.toString(precision));
     }
 };
+
+
+
+
+
+
 
 
 
