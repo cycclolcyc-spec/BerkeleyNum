@@ -34,7 +34,8 @@
 </div>
 
 <div class="toolbar">
-  <button class="can-buy" onclick="manualClick()">+1 Boost</button>`n  <button class="can-buy" style="background:#238636;border-color:#2ea043" onclick="buyMaxAll()">Buy Max All</button>
+  <button class="can-buy" onclick="manualClick()">+1 Boost</button>
+  <button class="can-buy" style="background:#238636;border-color:#2ea043" onclick="buyMaxAll()">Buy Max All</button>
   <button onclick="toggleTurbo()" id="turboBtn">Turbo: 1x</button>
   <button onclick="warpNextLandmark()">Warp to Next Landmark</button>
   <button onclick="resetGame()">Reset</button>
@@ -133,6 +134,49 @@ function toggleTurbo() { turbo = turbo === 1 ? 1000 : 1; document.getElementById
 function warpNextLandmark() { for (const lm of LANDMARKS) { if (cmp(pts, lm.val) < 0) { pts = { ...lm.val }; render(); return; } } pts.meta += 1; render(); }
 function resetGame() { pts = makeNum(0,0,0,0,1); upgrades.forEach(u => u.level = 0); render(); }
 function buyUpgrade(id) { const u = upgrades.at(id); if (cmp(pts, u.cost()) >= 0) { u.apply(); render(); } }
+function buyMaxUpgrade(id) {
+  const u = upgrades.at(id);
+  if (cmp(pts, u.cost()) < 0) return false;
+  const highTier = (pts.meta > 0 || pts.layer > 0 || pts.c > 0 || pts.r > 0 || pts.m > 0);
+  if (id === 0) {
+    let target = u.level + 1;
+    if (highTier || pts.d >= 2) target = Math.min(LIM, Math.max(target, u.level + 1e15));
+    else if (pts.d === 1) target = Math.min(LIM, Math.floor((pts.h - 1) / Math.log10(2.2)) + 1);
+    else target = Math.floor(Math.log(pts.h / 10) / Math.log(2.2)) + 1;
+    u.level = Math.max(u.level + 1, target);
+    return true;
+  }
+  if (id === 1) {
+    let target = u.level + 1;
+    if (highTier || pts.d >= 2) target = Math.min(LIM, Math.max(target, u.level + 1e15));
+    else if (pts.d === 1) target = Math.min(LIM, Math.floor((pts.h - 18) / 25) + 1);
+    u.level = Math.max(u.level + 1, target);
+    pts = normalize(makeNum(0,0,0,1, Math.max(pts.h + 30, 30 * u.level)));
+    return true;
+  }
+  if (id === 2) {
+    let target = u.level + 1;
+    if (highTier) target = Math.min(LIM, Math.max(target, u.level + 1e15));
+    else if (pts.d >= 2) target = Math.min(LIM, Math.floor((pts.d - 2) / 2) + 1);
+    u.level = Math.max(u.level + 1, target);
+    pts = normalize(makeNum(0,0,0, Math.max(pts.d * 10 + 3, Math.pow(10, Math.min(u.level, 17))), 10));
+    return true;
+  }
+  let bought = false;
+  for (let guard = 0; guard < 16 && cmp(pts, u.cost()) >= 0; guard++) {
+    u.apply();
+    bought = true;
+  }
+  return bought;
+}
+
+function buyMaxAll() {
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < upgrades.length; i++) buyMaxUpgrade(i);
+  }
+  render();
+}
+
 function render() {
   document.getElementById("pointsDisplay").textContent = formatNum(pts);
   document.getElementById("tupleDisplay").textContent = `5D: (c=${pts.c}, r=${pts.r}, m=${Math.floor(pts.m)}, d=${Math.floor(pts.d)}, h=${pts.h.toFixed(2)}) | layer=${Math.floor(pts.layer)} | meta=${pts.meta} | delta=${pts.delta}`;
@@ -168,5 +212,6 @@ render(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
