@@ -8,7 +8,7 @@
 
 | Tier | Sub-Index (`refl_tier`) | Mathematical Landmark | Constructor / Literal |
 | :--- | :--- | :--- | :--- |
-| **0** | `0` | Finite Up-Arrows ($10\{k\}n$), BHO, BO, EBO | `"10^^^10"_bnum`, `BerkeleyNum::bho()` |
+| **0** | `0` | Up-Arrows (up to $10^{18}$), Conway Chains (`10->10->10->10`), BEAF, $\varepsilon_0$, $\varphi(\alpha,\beta)$, $\Gamma_0$, SVO, LVO, BHO, BO, EBO | `"10->10->10->10"_bnum`, `"eps0"_bnum`, `"gamma0"_bnum`, `"lvo"_bnum` |
 | **0** | `1` | Weakly Mahlo & Hyper-Mahlo $\Psi(M_m^d)$ | `BerkeleyNum::mahlo()`, `hyperMahlo(m)` |
 | **0** | `2–3` | $\Pi_n$-Reflecting & $\Sigma_1$-Stable Ordinals | `BerkeleyNum::piRefl(n)`, `sigmaStable(r)` |
 | **1** | `0` | Rathjen's Weakly Compact OCF $\Psi(\mathbb{K})$ | `BerkeleyNum::weaklyCompact()` |
@@ -34,6 +34,7 @@ cmake -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 .\build\test_release.exe
 ```
+
 
 
 
