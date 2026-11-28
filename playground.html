@@ -49,10 +49,28 @@ function makeNum(c=0, r=0, m=0, d=0, h=1, layer=0, meta=0, delta=0) {
   return normalize({ c, r, m, d, h, layer, meta, delta });
 }
 function normalize(n) {
-  if (!Number.isFinite(n.h)) { n.h = 308; n.m += 1; n.d = 0; } if (n.c===0 && n.r===0 && n.m===0 && n.d===0 && n.h > LIM) { n.h = !Number.isFinite(n.h) ? 308 : Math.log10(n.h); n.d = 1; }
-  if (n.c===0 && n.r===0 && n.m===0 && n.d>=1 && n.h > LIM) { n.h = !Number.isFinite(n.h) ? 308 : Math.log10(n.h); n.d += 1; }
-  if (n.d > LIM) { n.h = Math.log10(n.d); n.d = 1; if (n.c===0 && n.r===0 && n.m===0) n.m = 1; else { n.m += 1; n.d = 0; } }
-  if (n.c===0 && n.r===0 && n.m > 10) { n.r = 1; n.m = 0; n.d = 0; n.h = 1; }
+  if (!Number.isFinite(n.h)) { n.h = 308; n.m += 1; n.d = 0; }
+  if (n.c === 0 && n.r === 0 && n.m === 0 && n.d === 0 && n.h > LIM) { n.h = Math.log10(n.h); n.d = 1; }
+  if (n.c === 0 && n.r === 0 && n.m === 0 && n.d >= 1 && n.h > LIM) { n.h = Math.log10(n.h); n.d += 1; }
+  if (n.d > LIM) {
+    n.h = Math.log10(n.d); n.d = 1;
+    if (n.c === 0 && n.r === 0 && n.m === 0) n.m = 1;
+    else { n.m += 1; n.d = 0; }
+  }
+  if ((n.c > 0 || n.r > 0 || n.m > 0) && n.h > LIM) {
+    n.h = Math.log10(n.h);
+    if (n.c === 0 && n.r === 0) { n.m += 1; n.d = 0; }
+    else if (n.c === 0) { n.r += 1; n.m = 0; }
+    else if (n.c === 3 && n.r < 4) { n.r += 1; }
+    else if (n.c === 4 && n.r < 4) { n.r += 1; }
+    else if (n.c === 5 && n.r < 3) { n.r += 1; }
+    else if (n.c < 5) { n.c += 1; n.r = (n.c >= 3 ? 1 : 0); n.m = 0; }
+    else { n.layer += 1; n.h = 10; }
+  }
+  if (n.c === 0 && n.r === 0 && n.m > 10) { n.r = 1; n.m = 0; n.d = 0; n.h = 1; }
+  if (n.c === 0 && n.r > 3) { n.c = 1; n.r = 0; n.m = 0; n.h = 1; }
+  if (n.c === 1 && n.m > 10) { n.c = 2; n.r = 1; n.m = 1; n.h = 1; }
+  if (n.c === 2 && n.m > 10) { n.c = 3; n.r = 1; n.m = 1; n.h = 1; }
   if (n.m > LIM) { n.h = Math.log10(n.m); n.r += 1; n.m = 0; n.d = 0; }
   if (n.r > LIM) { n.h = Math.log10(n.r); n.c += 1; n.r = 0; n.m = 0; n.d = 0; }
   if (n.c > LIM) { n.h = Math.log10(n.c); n.layer += 1; n.c = 0; n.r = 0; n.m = 0; n.d = 0; }
@@ -233,6 +251,7 @@ render(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
 
