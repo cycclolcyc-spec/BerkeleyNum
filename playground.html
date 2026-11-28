@@ -1,175 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BerkeleyNum Incremental — Ascent to Club Berkeley</title>
+<style>
+  :root { --bg: #0b0f14; --card: #151b23; --border: #2d333b; --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950; --purple: #bc8cff; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 920px; margin: 1.5rem auto; padding: 0 1rem; }
+  .header { text-align: center; margin-bottom: 1.25rem; }
+  .num-display { font-family: ui-monospace, monospace; font-size: 2.1rem; font-weight: 700; color: var(--green); margin: 0.4rem 0; word-break: break-all; }
+  .tuple-display { font-family: ui-monospace, monospace; font-size: 0.85rem; color: var(--muted); }
+  .bar-wrap { background: #1c2128; border: 1px solid var(--border); border-radius: 999px; height: 14px; overflow: hidden; margin: 0.8rem 0; }
+  .bar-fill { background: linear-gradient(90deg, #1f6feb, #bc8cff); height: 100%; width: 0%; transition: width 0.1s linear; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 0.9rem; margin-top: 1rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; }
+  .card h3 { margin: 0 0 0.3rem 0; font-size: 1rem; color: var(--accent); }
+  .card p { margin: 0 0 0.8rem 0; font-size: 0.85rem; color: var(--muted); }
+  button { background: #21262d; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.55rem 0.8rem; cursor: pointer; font-family: ui-monospace, monospace; font-size: 0.88rem; font-weight: 600; }
+  button.can-buy { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  button.can-buy:hover { background: #388bfd; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .toolbar { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.78rem; font-family: ui-monospace, monospace; background: #21262d; color: var(--purple); }
+</style>
+</head>
+<body>
+<div class="header">
+  <span class="tag" id="tierBadge">Milestone 0 / 19</span>
+  <div class="num-display" id="pointsDisplay">1.00</div>
+  <div class="tuple-display" id="tupleDisplay">5D: (c=0, r=0, m=0, d=0, h=1) | layer=0 | meta=0</div>
+  <div class="bar-wrap"><div class="bar-fill" id="progressBar"></div></div>
+  <div class="tuple-display" id="nextGoalDisplay">Next Landmark: 1.0000e18</div>
+</div>
+
+<div class="toolbar">
+  <button class="can-buy" onclick="manualClick()">+1 Boost</button>
+  <button onclick="toggleTurbo()" id="turboBtn">Turbo: 1x</button>
+  <button onclick="warpNextLandmark()">Warp to Next Landmark</button>
+  <button onclick="resetGame()">Reset</button>
+</div>
+
+<div class="grid" id="upgradesGrid"></div>
+
 <script>
 const LIM = 1e18;
 function makeNum(c=0, r=0, m=0, d=0, h=1, layer=0, meta=0, delta=0) {
   return normalize({ c, r, m, d, h, layer, meta, delta });
 }
-
 function normalize(n) {
-  if (n.c === 0 && n.r === 0 && n.m === 0 && n.d === 0 && n.h > LIM) { n.h = Math.log10(n.h); n.d = 1; }
-  if (n.c === 0 && n.r === 0 && n.m === 0 && n.d === 1 && n.h > LIM) { n.h = Math.log10(n.h); n.d = 2; }
-  if (n.c === 0 && n.r === 0 && n.m === 0 && n.d >= 2 && n.h > LIM) { n.h = Math.log10(n.h); n.d += 1; }
-  if (n.d > LIM) {
-    n.h = Math.log10(n.d); n.d = 1;
-    if (n.c === 0 && n.r === 0 && n.m === 0) { n.m = 1; }
-    else { n.m += 1; n.d = 0; }
-  }
-  if (n.c === 0 && n.r === 0 && n.m > 10) { n.r = 1; n.m = 0; n.d = 0; n.h = 1; }
+  if (n.c===0 && n.r===0 && n.m===0 && n.d===0 && n.h > LIM) { n.h = Math.log10(n.h); n.d = 1; }
+  if (n.c===0 && n.r===0 && n.m===0 && n.d>=1 && n.h > LIM) { n.h = Math.log10(n.h); n.d += 1; }
+  if (n.d > LIM) { n.h = Math.log10(n.d); n.d = 1; if (n.c===0 && n.r===0 && n.m===0) n.m = 1; else { n.m += 1; n.d = 0; } }
+  if (n.c===0 && n.r===0 && n.m > 10) { n.r = 1; n.m = 0; n.d = 0; n.h = 1; }
   if (n.m > LIM) { n.h = Math.log10(n.m); n.r += 1; n.m = 0; n.d = 0; }
   if (n.r > LIM) { n.h = Math.log10(n.r); n.c += 1; n.r = 0; n.m = 0; n.d = 0; }
   if (n.c > LIM) { n.h = Math.log10(n.c); n.layer += 1; n.c = 0; n.r = 0; n.m = 0; n.d = 0; }
   if (n.layer > LIM) { n.h = Math.log10(n.layer); n.meta += 1; n.layer = 1; n.c = 5; n.r = 3; n.m = 1; n.d = 0; }
   return n;
 }
-
 function cmp(a, b) {
   for (const k of ["meta","layer","c","r","m","d","h","delta"]) {
     if (a[k] !== b[k]) return a[k] > b[k] ? 1 : -1;
   }
   return 0;
 }
-
 function formatNum(n) {
   let s = "";
   if (n.meta > 0) s = `MetaBerkeley^(order=${n.meta}, layer=${Math.floor(n.layer)})(Club-Berkeley)`;
   else if (n.layer > 0) s = `Berkeley^(layer=${Math.floor(n.layer)})(Club-Berkeley)`;
-  else if (n.c === 0 && n.r === 0 && n.m === 0) {
-    if (n.d === 0) s = n.h.toFixed(2);
-    else if (n.d === 1) { const e = Math.floor(n.h); s = `${(10**(n.h - e)).toFixed(4)}e${e}`; }
+  else if (n.c===0 && n.r===0 && n.m===0) {
+    if (n.d===0) s = n.h.toFixed(2);
+    else if (n.d===1) { const e = Math.floor(n.h); s = `${(10**(n.h - e)).toFixed(4)}e${e}`; }
     else s = `10{${Math.floor(n.d)}}${n.h.toFixed(2)}`;
-  } else if (n.c === 0 && n.r === 0 && n.m >= 1 && n.m <= 7) {
+  } else if (n.c===0 && n.r===0 && n.m>=1 && n.m<=7) {
     const names = ["","ConwayChain","BEAF","eps_0","phi","Gamma_0","SVO","LVO"];
-    s = n.m === 1 ? `10${"->10".repeat(Math.min(Math.floor(n.d), 5))}->${n.h.toFixed(1)}`
-      : n.m === 4 ? `f_{phi(${Math.floor(n.d/1e6)},${Math.floor(n.d%1e6)})}(${n.h.toFixed(1)})`
-      : `f_{${names[n.m]}}(${n.h.toFixed(1)})`;
-  } else if (n.c === 0) {
-    s = n.r === 0 ? `f_{${["","","","BHO","BO","EBO"][n.m-5]||"OCF"}}(${n.h.toFixed(1)})`
-      : n.r === 1 ? `f_{Psi(M_${Math.floor(n.m)})}(${n.h.toFixed(1)})`
-      : n.r === 2 ? `f_{Pi_${Math.floor(n.m)}-Refl}(${n.h.toFixed(1)})`
-      : `f_{Sigma_1-Stable}(${n.h.toFixed(1)})`;
-  } else if (n.c === 1) s = `f_{Psi(K_${Math.floor(n.m)})}(${n.h.toFixed(1)})`;
-  else if (n.c === 2) s = `f_{Pi^${Math.floor(n.r)}_${Math.floor(n.m)}-Ind}(${n.h.toFixed(1)})`;
-  else if (n.c === 3) s = n.r === 0 ? `f_{${n.m===0?"Subtle":"Ineffable"}}(${n.h.toFixed(1)})` : `f_{${["Woodin","Supercompact","Extendible","Vopenka"][n.r-1]}}(${n.h.toFixed(1)})`;
-  else if (n.c === 4) s = `f_{${["I_3","I_2","I_1","I_0","WholenessAxiom"][n.r]}}(${n.h.toFixed(1)})`;
-  else s = `f_{${["Reinhardt","Super-Reinhardt","Berkeley","Club-Berkeley"][n.r]}}(${n.h.toFixed(1)})`;
+    s = n.m===1 ? `10${"->10".repeat(Math.min(Math.floor(n.d), 5))}->${n.h.toFixed(1)}`
+      : n.m===4 ? `f_{phi(${Math.floor(n.d/1e6)},${Math.floor(n.d%1e6)})}(${n.h.toFixed(1)})`
+      : `f_{${names.at(n.m)}}(${n.h.toFixed(1)})`;
+  } else if (n.c===0) {
+    const ocf = ["BHO","BO","EBO"];
+    s = n.r===0 ? `f_{${ocf.at(n.m-8)||"OCF"}}(${n.h.toFixed(1)})`
+      : n.r===1 ? `f_{Psi(M_${Math.floor(n.m)})}(${n.h.toFixed(1)})`
+      : n.r===2 ? `f_{Pi_${Math.floor(n.m)}-Refl}(${n.h.toFixed(1)})` : `f_{Sigma_1-Stable}(${n.h.toFixed(1)})`;
+  } else if (n.c===1) s = `f_{Psi(K_${Math.floor(n.m)})}(${n.h.toFixed(1)})`;
+  else if (n.c===2) s = `f_{Pi^${Math.floor(n.r)}_${Math.floor(n.m)}-Ind}(${n.h.toFixed(1)})`;
+  else if (n.c===3) { const t3 = ["Woodin","Supercompact","Extendible","Vopenka"]; s = n.r===0 ? `f_{${n.m===0?"Subtle":"Ineffable"}}(${n.h.toFixed(1)})` : `f_{${t3.at(n.r-1)}}(${n.h.toFixed(1)})`; }
+  else if (n.c===4) { const t4 = ["I_3","I_2","I_1","I_0","WholenessAxiom"]; s = `f_{${t4.at(n.r)}}(${n.h.toFixed(1)})`; }
+  else { const t5 = ["Reinhardt","Super-Reinhardt","Berkeley","Club-Berkeley"]; s = `f_{${t5.at(n.r)}}(${n.h.toFixed(1)})`; }
   if (n.delta !== 0) s += (n.delta > 0 ? ` + ${n.delta}` : ` - ${Math.abs(n.delta)}`);
   return s;
 }
-
 const LANDMARKS = [
-  { name: "Scientific Threshold (1e18)", val: makeNum(0,0,0,1,18) },
-  { name: "Tetration Tower (10^^10)", val: makeNum(0,0,0,2,10) },
-  { name: "Pentation Perturbation (10^^^10 - 1)", val: makeNum(0,0,0,3,10,0,0,-1) },
-  { name: "10^16 Arrows (MetaNum Limit)", val: makeNum(0,0,0,1e16,10) },
-  { name: "Conway Chain (10->10->10->10)", val: makeNum(0,0,1,2,10) },
+  { name: "Scientific (1e18)", val: makeNum(0,0,0,1,18) },
+  { name: "Tetration (10^^10)", val: makeNum(0,0,0,2,10) },
+  { name: "Pentation - 1 (10^^^10 - 1)", val: makeNum(0,0,0,3,10,0,0,-1) },
+  { name: "10^16 Arrows", val: makeNum(0,0,0,1e16,10) },
+  { name: "Conway Chain", val: makeNum(0,0,1,2,10) },
   { name: "Epsilon-Zero (eps_0)", val: makeNum(0,0,3,0,1) },
-  { name: "Feferman-Schutte (Gamma_0)", val: makeNum(0,0,5,0,1) },
-  { name: "Large Veblen Ordinal (LVO)", val: makeNum(0,0,7,0,1) },
+  { name: "Gamma_0", val: makeNum(0,0,5,0,1) },
+  { name: "Large Veblen (LVO)", val: makeNum(0,0,7,0,1) },
   { name: "Bachmann-Howard (BHO)", val: makeNum(0,0,8,0,1) },
-  { name: "Weakly Mahlo Psi(M_0)", val: makeNum(0,1,0,0,1) },
-  { name: "Weakly Compact Psi(K_0)", val: makeNum(1,0,0,0,1) },
+  { name: "Weakly Mahlo", val: makeNum(0,1,0,0,1) },
+  { name: "Weakly Compact", val: makeNum(1,0,0,0,1) },
   { name: "Woodin Cardinal", val: makeNum(3,1,1,0,1) },
-  { name: "Supercompact Cardinal", val: makeNum(3,2,1,0,1) },
+  { name: "Supercompact", val: makeNum(3,2,1,0,1) },
   { name: "Vopenka's Principle", val: makeNum(3,4,1,0,1) },
-  { name: "Rank-into-Rank (I_0)", val: makeNum(4,3,0,0,1) },
+  { name: "Rank-into-Rank I_0", val: makeNum(4,3,0,0,1) },
   { name: "Reinhardt Cardinal", val: makeNum(5,0,1,0,1) },
   { name: "Berkeley Cardinal", val: makeNum(5,2,1,0,1) },
-  { name: "Club Berkeley Cardinal", val: makeNum(5,3,1,0,1) },
-  { name: "Meta-Berkeley (layer=10^16)", val: makeNum(5,3,1,0,1,1e16,0) }
+  { name: "Club Berkeley", val: makeNum(5,3,1,0,1) },
+  { name: "Meta-Berkeley L=10^16", val: makeNum(5,3,1,0,1,1e16,0) }
 ];
-
-let pts = makeNum(0,0,0,0,1);
-let turbo = 1;
+let pts = makeNum(0,0,0,0,1), turbo = 1;
 const upgrades = [
   { id: 0, name: "Linear Generator", desc: "Multiplies base growth rate.", level: 0, cost() { return makeNum(0,0,0,0, 10 * Math.pow(2.2, this.level)); }, apply() { this.level++; } },
-  { id: 1, name: "Exponent Tower", desc: "Pushes into 10^x scientific space.", level: 0, cost() { return makeNum(0,0,0,1, 18 + this.level * 25); }, apply() { this.level++; pts = makeNum(0,0,0,1, Math.max(pts.h + 30, 30 * this.level)); } },
-  { id: 2, name: "Hyper-Arrow Engine", desc: "Scales up-arrows (ocf_depth) exponentially.", level: 0, cost() { return makeNum(0,0,0, 2 + this.level * 2, 10); }, apply() { this.level++; pts = makeNum(0,0,0, Math.max(pts.d * 10 + 3, Math.pow(10, this.level)), 10); } },
-  { id: 3, name: "Predicative Collapser", desc: "Bridges Conway Chains -> eps_0 -> Gamma_0 -> LVO.", level: 0, cost() { return makeNum(0,0, Math.min(7, 1 + this.level), 1, 10); }, apply() { this.level++; const m = Math.min(7, this.level); pts = makeNum(0,0,m, m===1?4:0, 10); } },
-  { id: 4, name: "Reflection & Mahlo", desc: "Ascends BHO -> Mahlo -> Pi_n-Reflection -> Weakly Compact.", level: 0, cost() { return this.level === 0 ? makeNum(0,0,7,0,10) : makeNum(0, this.level, 0, 0, 1); }, apply() { this.level++; if (this.level===1) pts=makeNum(0,0,8,0,1); else if (this.level===2) pts=makeNum(0,1,0,0,1); else if (this.level===3) pts=makeNum(0,2,3,0,1); else pts=makeNum(1,0,0,0,1); } },
-  { id: 5, name: "Large Cardinal Core", desc: "Unlocks Woodin -> Supercompact -> Vopenka -> I_0.", level: 0, cost() { return this.level === 0 ? makeNum(1,0,0,0,5) : makeNum(3, Math.min(4, this.level), 1, 0, 1); }, apply() { this.level++; const seq = [makeNum(3,1,1,0,1), makeNum(3,2,1,0,1), makeNum(3,4,1,0,1), makeNum(4,3,0,0,1)]; const pick = seq.at(Math.min(this.level-1, seq.length-1)); pts = { ...pick }; } },
-  { id: 6, name: "Berkeley Ascension", desc: "Breaks ZFC into Reinhardt -> Berkeley -> Club Berkeley -> Meta.", level: 0, cost() { return this.level === 0 ? makeNum(4,3,0,0,5) : makeNum(5, Math.min(3, this.level - 1), 1, 0, 1); }, apply() { this.level++; const seq = [makeNum(5,0,1,0,1), makeNum(5,2,1,0,1), makeNum(5,3,1,0,1), makeNum(5,3,1,0,1,1e16,0)]; const pick = seq.at(Math.min(this.level-1, seq.length-1)); pts = { ...pick }; } }
+  { id: 1, name: "Exponent Tower", desc: "Pushes into 10^x space.", level: 0, cost() { return makeNum(0,0,0,1, 18 + this.level * 25); }, apply() { this.level++; pts = makeNum(0,0,0,1, Math.max(pts.h + 30, 30 * this.level)); } },
+  { id: 2, name: "Hyper-Arrow Engine", desc: "Scales up-arrows exponentially.", level: 0, cost() { return makeNum(0,0,0, 2 + this.level * 2, 10); }, apply() { this.level++; pts = makeNum(0,0,0, Math.max(pts.d * 10 + 3, Math.pow(10, this.level)), 10); } },
+  { id: 3, name: "Predicative Collapser", desc: "Bridges Conway -> eps_0 -> Gamma_0 -> LVO.", level: 0, cost() { return makeNum(0,0, Math.min(7, 1 + this.level), 1, 10); }, apply() { this.level++; const m = Math.min(7, this.level); pts = makeNum(0,0,m, m===1?4:0, 10); } },
+  { id: 4, name: "Reflection & Mahlo", desc: "Ascends BHO -> Mahlo -> Weakly Compact.", level: 0, cost() { return this.level===0 ? makeNum(0,0,7,0,10) : makeNum(0, this.level, 0, 0, 1); }, apply() { this.level++; pts = this.level===1?makeNum(0,0,8,0,1):this.level===2?makeNum(0,1,0,0,1):makeNum(1,0,0,0,1); } },
+  { id: 5, name: "Large Cardinal Core", desc: "Unlocks Woodin -> Supercompact -> Vopenka -> I_0.", level: 0, cost() { return this.level===0 ? makeNum(1,0,0,0,5) : makeNum(3, Math.min(4, this.level), 1, 0, 1); }, apply() { this.level++; const s = [makeNum(3,1,1,0,1), makeNum(3,2,1,0,1), makeNum(3,4,1,0,1), makeNum(4,3,0,0,1)]; pts = { ...s.at(Math.min(this.level-1, 3)) }; } },
+  { id: 6, name: "Berkeley Ascension", desc: "Breaks ZFC into Reinhardt -> Berkeley -> Club Berkeley.", level: 0, cost() { return this.level===0 ? makeNum(4,3,0,0,5) : makeNum(5, Math.min(3, this.level - 1), 1, 0, 1); }, apply() { this.level++; const s = [makeNum(5,0,1,0,1), makeNum(5,2,1,0,1), makeNum(5,3,1,0,1), makeNum(5,3,1,0,1,1e16,0)]; pts = { ...s.at(Math.min(this.level-1, 3)) }; } }
 ];
-
 function tick(dt) {
-  const lv0 = upgrades.at(0).level;
-  const lv2 = upgrades.at(2).level;
-  const mult = (1 + lv0 * 4) * turbo;
-  if (pts.c === 0 && pts.r === 0 && pts.m === 0 && pts.d === 0) {
-    pts.h += mult * dt * 2.5;
-  } else if (pts.c === 0 && pts.r === 0 && pts.m === 0 && pts.d === 1) {
-    pts.h += Math.log10(1 + mult * dt * 5);
-  } else {
-    pts.h += dt * (1 + lv0) * turbo;
-    if (pts.d > 1 && pts.d < LIM && lv2 > 0) pts.d += dt * lv2 * turbo * 0.5;
-  }
-  pts = normalize(pts);
-  render();
+  const lv0 = upgrades.at(0).level, lv2 = upgrades.at(2).level, mult = (1 + lv0 * 4) * turbo;
+  if (pts.c===0 && pts.r===0 && pts.m===0 && pts.d===0) pts.h += mult * dt * 2.5;
+  else if (pts.c===0 && pts.r===0 && pts.m===0 && pts.d===1) pts.h += Math.log10(1 + mult * dt * 5);
+  else { pts.h += dt * (1 + lv0) * turbo; if (pts.d > 1 && pts.d < LIM && lv2 > 0) pts.d += dt * lv2 * turbo * 0.5; }
+  pts = normalize(pts); render();
 }
-
-function manualClick() {
-  const lv0 = upgrades.at(0).level;
-  if (pts.c === 0 && pts.r === 0 && pts.m === 0 && pts.d === 0) pts.h += (1 + lv0 * 2);
-  else pts.h += 1;
-  pts = normalize(pts);
-  render();
-}
-
-function toggleTurbo() {
-  turbo = turbo === 1 ? 1000 : 1;
-  document.getElementById("turboBtn").textContent = `Turbo: ${turbo}x`;
-}
-
-function warpNextLandmark() {
-  for (const lm of LANDMARKS) {
-    if (cmp(pts, lm.val) < 0) { pts = { ...lm.val }; render(); return; }
-  }
-  pts.meta += 1;
-  render();
-}
-
-function resetGame() {
-  pts = makeNum(0,0,0,0,1);
-  upgrades.forEach(u => u.level = 0);
-  render();
-}
-
+function manualClick() { pts.h += (pts.c===0&&pts.r===0&&pts.m===0&&pts.d===0) ? (1 + upgrades.at(0).level * 2) : 1; pts = normalize(pts); render(); }
+function toggleTurbo() { turbo = turbo === 1 ? 1000 : 1; document.getElementById("turboBtn").textContent = `Turbo: ${turbo}x`; }
+function warpNextLandmark() { for (const lm of LANDMARKS) { if (cmp(pts, lm.val) < 0) { pts = { ...lm.val }; render(); return; } } pts.meta += 1; render(); }
+function resetGame() { pts = makeNum(0,0,0,0,1); upgrades.forEach(u => u.level = 0); render(); }
+function buyUpgrade(id) { const u = upgrades.at(id); if (cmp(pts, u.cost()) >= 0) { u.apply(); render(); } }
 function render() {
   document.getElementById("pointsDisplay").textContent = formatNum(pts);
-  document.getElementById("tupleDisplay").textContent =
-    `5D: (c=${pts.c}, r=${pts.r}, m=${Math.floor(pts.m)}, d=${Math.floor(pts.d)}, h=${pts.h.toFixed(2)}) | layer=${Math.floor(pts.layer)} | meta=${pts.meta} | delta=${pts.delta}`;
-
+  document.getElementById("tupleDisplay").textContent = `5D: (c=${pts.c}, r=${pts.r}, m=${Math.floor(pts.m)}, d=${Math.floor(pts.d)}, h=${pts.h.toFixed(2)}) | layer=${Math.floor(pts.layer)} | meta=${pts.meta} | delta=${pts.delta}`;
   let nextLm = LANDMARKS.find(lm => cmp(pts, lm.val) < 0);
   let idx = nextLm ? LANDMARKS.indexOf(nextLm) : LANDMARKS.length;
   document.getElementById("tierBadge").textContent = `Milestone ${idx} / ${LANDMARKS.length}`;
   document.getElementById("nextGoalDisplay").textContent = nextLm ? `Next Landmark: ${nextLm.name} (${formatNum(nextLm.val)})` : "Ceiling Surpassed: Meta-Berkeley Infinity!";
   document.getElementById("progressBar").style.width = `${Math.min(100, (idx / LANDMARKS.length) * 100)}%`;
-
-  const grid = document.getElementById("upgradesGrid");
-  grid.innerHTML = "";
+  const grid = document.getElementById("upgradesGrid"); grid.innerHTML = "";
   upgrades.forEach(u => {
-    const c = u.cost();
-    const ok = cmp(pts, c) >= 0;
-    const div = document.createElement("div");
+    const c = u.cost(), ok = cmp(pts, c) >= 0, div = document.createElement("div");
     div.className = "card";
-    div.innerHTML = `<div><h3>${u.name} (Lv.${u.level})</h3><p>${u.desc}</p></div>
-      <button class="${ok ? "can-buy" : ""}" ${ok ? "" : "disabled"} onclick="buyUpgrade(${u.id})">Cost: ${formatNum(c)}</button>`;
+    div.innerHTML = `<div><h3>${u.name} (Lv.${u.level})</h3><p>${u.desc}</p></div><button class="${ok ? "can-buy" : ""}" ${ok ? "" : "disabled"} onclick="buyUpgrade(${u.id})">Cost: ${formatNum(c)}</button>`;
     grid.appendChild(div);
   });
 }
-
-function buyUpgrade(id) {
-  const u = upgrades.at(id);
-  if (cmp(pts, u.cost()) >= 0) { u.apply(); render(); }
-}
-
 let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
-  tick(dt);
-  requestAnimationFrame(loop);
-}
-render();
-requestAnimationFrame(loop);
+function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; tick(dt); requestAnimationFrame(loop); }
+render(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
