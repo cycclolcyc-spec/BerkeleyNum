@@ -7,9 +7,9 @@
 | Tier | Sub-Index (`refl_tier`) | Mathematical Landmark | Constructor / Literal |
 | :--- | :--- | :--- | :--- |
 | **0** | `0` | Finite Up-Arrows ($10\{k\}n$), BHO, BO, EBO | `"10^^^10"_bnum`, `BerkeleyNum::bho()` |
-| **0** | `1` | Weakly Mahlo & Hyper-Mahlo ($\Psi(M_m^d)$) | `BerkeleyNum::mahlo()`, `hyperMahlo(m)` |
+| **0** | `1` | Weakly Mahlo & Hyper-Mahlo $\Psi(M_m^d)$ | `BerkeleyNum::mahlo()`, `hyperMahlo(m)` |
 | **0** | `2–3` | $\Pi_n$-Reflecting & $\Sigma_1$-Stable Ordinals | `BerkeleyNum::piRefl(n)`, `sigmaStable(r)` |
-| **1** | `0` | Rathjen's Weakly Compact OCF ($\Psi(\mathbb{K})$) | `BerkeleyNum::weaklyCompact()` |
+| **1** | `0` | Rathjen's Weakly Compact OCF $\Psi(\mathbb{K})$ | `BerkeleyNum::weaklyCompact()` |
 | **2** | `m` | $\Pi^m_n$-Indescribable Cardinals | `BerkeleyNum::indescribable(m, n)` |
 | **3** | `0–4` | Subtle, Ineffable, **Woodin**, **Supercompact**, **Extendible**, **Vopěnka** | `woodin()`, `supercompact()`, `vopenka()` |
 | **4** | `0–4` | Rank-into-Rank ($I_3, I_2, I_1, I_0$) & Wholeness Axiom ($\text{WA}$) | `rankIntoRank(0)`, `wholenessAxiom()` |
@@ -32,3 +32,4 @@ cmake -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 .\build\test_release.exe
 ```
+
