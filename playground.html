@@ -123,7 +123,7 @@ const upgrades = [
   { id: 6, name: "Berkeley Ascension", desc: "Breaks ZFC into Reinhardt -> Berkeley -> Club Berkeley.", level: 0, cost() { return this.level===0 ? makeNum(4,3,0,0,5) : makeNum(5, Math.min(3, this.level - 1), 1, 0, 1); }, apply() { this.level++; const s = [makeNum(5,0,1,0,1), makeNum(5,2,1,0,1), makeNum(5,3,1,0,1), makeNum(5,3,1,0,1,1e16,0)]; pts = { ...s.at(Math.min(this.level-1, 3)) }; } }
 ];
 function tick(dt) {
-  const lv0 = upgrades.at(0).level, lv2 = upgrades.at(2).level, mult = (1 + lv0 * 4) * turbo;
+  const lv0 = Math.min(1e18, upgrades.at(0).level || 0), lv2 = Math.min(1e18, upgrades.at(2).level || 0), mult = (1 + lv0 * 4) * turbo;
   if (pts.c===0 && pts.r===0 && pts.m===0 && pts.d===0) pts.h += mult * dt * 2.5;
   else if (pts.c===0 && pts.r===0 && pts.m===0 && pts.d===1) pts.h += Math.log10(1 + mult * dt * 5);
   else { pts.h += dt * (1 + lv0) * turbo; if (pts.d > 1 && pts.d < LIM && lv2 > 0) pts.d += dt * lv2 * turbo * 0.5; }
@@ -132,38 +132,47 @@ function tick(dt) {
 function manualClick() { pts.h += (pts.c===0&&pts.r===0&&pts.m===0&&pts.d===0) ? (1 + upgrades.at(0).level * 2) : 1; pts = normalize(pts); render(); }
 function toggleTurbo() { turbo = turbo === 1 ? 1000 : 1; document.getElementById("turboBtn").textContent = `Turbo: ${turbo}x`; }
 function warpNextLandmark() { for (const lm of LANDMARKS) { if (cmp(pts, lm.val) < 0) { pts = { ...lm.val }; render(); return; } } pts.meta += 1; render(); }
-function resetGame() { pts = makeNum(0,0,0,0,1); upgrades.forEach(u => u.level = 0); render(); }
+function resetGame() { pts = makeNum(0,0,0,0,1); upgrades.forEach(u => { u.level = 0; u.bigLevel = null; }); render(); }
 function buyUpgrade(id) { const u = upgrades.at(id); if (cmp(pts, u.cost()) >= 0) { u.apply(); render(); } }
+function formatLv(lv) {
+  if (typeof lv === "object") return formatNum(lv);
+  return lv >= 1e6 ? lv.toExponential(2) : Math.floor(lv).toString();
+}
+
 function buyMaxUpgrade(id) {
   const u = upgrades.at(id);
   if (cmp(pts, u.cost()) < 0) return false;
   const highTier = (pts.meta > 0 || pts.layer > 0 || pts.c > 0 || pts.r > 0 || pts.m > 0);
-  if (id === 0) {
-    let target = u.level + 1;
-    if (highTier || pts.d >= 2) target = Math.min(LIM, Math.max(target, u.level + 1e15));
-    else if (pts.d === 1) target = Math.min(LIM, Math.floor((pts.h - 1) / Math.log10(2.2)) + 1);
-    else target = Math.floor(Math.log(pts.h / 10) / Math.log(2.2)) + 1;
-    u.level = Math.max(u.level + 1, target);
-    return true;
-  }
-  if (id === 1) {
-    let target = u.level + 1;
-    if (highTier || pts.d >= 2) target = Math.min(LIM, Math.max(target, u.level + 1e15));
-    else if (pts.d === 1) target = Math.min(LIM, Math.floor((pts.h - 18) / 25) + 1);
-    u.level = Math.max(u.level + 1, target);
-    const np = makeNum(0,0,0,1, Math.max(pts.h + 30, 30 * u.level)); if (cmp(pts, np) < 0) pts = np;
-    return true;
-  }
-  if (id === 2) {
-    let target = u.level + 1;
-    if (highTier) target = Math.min(LIM, Math.max(target, u.level + 1e15));
-    else if (pts.d >= 2) target = Math.min(LIM, Math.floor((pts.d - 2) / 2) + 1);
-    u.level = Math.max(u.level + 1, target);
-    const np = makeNum(0,0,0, Math.max(pts.d * 10 + 3, Math.pow(10, Math.min(u.level, 17))), 10); if (cmp(pts, np) < 0) pts = np;
-    return true;
+  if (id <= 2) {
+    if (highTier || (id < 2 && pts.d >= 2)) {
+      // Scale upgrade level directly into full BerkeleyNum transfinite space matching pts!
+      u.bigLevel = { ...pts };
+      u.level = Number.POSITIVE_INFINITY;
+      u.cost = () => normalize({ ...u.bigLevel, h: u.bigLevel.h + 1 });
+      return true;
+    }
+    if (id === 0) {
+      let target = pts.d === 1 ? Math.floor((pts.h - 1) / Math.log10(2.2)) + 1 : Math.floor(Math.log(pts.h / 10) / Math.log(2.2)) + 1;
+      u.level = Math.max(u.level + 1, target);
+      return true;
+    }
+    if (id === 1) {
+      let target = pts.d === 1 ? Math.floor((pts.h - 18) / 25) + 1 : u.level + 1;
+      u.level = Math.max(u.level + 1, target);
+      const np = makeNum(0,0,0,1, Math.max(pts.h + 30, 30 * u.level));
+      if (cmp(pts, np) < 0) pts = np;
+      return true;
+    }
+    if (id === 2) {
+      let target = pts.d >= 2 ? Math.floor((pts.d - 2) / 2) + 1 : u.level + 1;
+      u.level = Math.max(u.level + 1, target);
+      const np = makeNum(0,0,0, Math.max(pts.d * 10 + 3, Math.pow(10, Math.min(u.level, 17))), 10);
+      if (cmp(pts, np) < 0) pts = np;
+      return true;
+    }
   }
   let bought = false;
-  for (let guard = 0; guard < 16 && cmp(pts, u.cost()) >= 0; guard++) {
+  for (let guard = 0; guard < 32 && cmp(pts, u.cost()) >= 0; guard++) {
     u.apply();
     bought = true;
   }
@@ -196,7 +205,7 @@ function render() {
   }
   upgrades.forEach(u => {
     const c = u.cost(), ok = cmp(pts, c) >= 0;
-    document.getElementById(`uTitle${u.id}`).textContent = `${u.name} (Lv.${u.level >= 1e6 ? u.level.toExponential(2) : Math.floor(u.level)})`;
+    document.getElementById(`uTitle${u.id}`).textContent = `${u.name} (Lv.${formatLv(u.bigLevel || u.level)})`;
     const btn = document.getElementById(`uBtn${u.id}`);
     btn.textContent = `Cost: ${formatNum(c)}`;
     btn.disabled = !ok;
@@ -212,6 +221,7 @@ render(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
 
